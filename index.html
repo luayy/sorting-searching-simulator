@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi Sorting & Searching - Card Deck</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-group label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        input[type="number"] {
+            padding: 10px 15px;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            font-size: 16px;
+            width: 100px;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .deck-area {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 1.3em;
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .card-deck {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            min-height: 150px;
+            padding: 20px;
+            background: #f0f0f0;
+            border-radius: 10px;
+            border: 3px dashed #ccc;
+            position: relative;
+        }
+
+        .card-deck.shuffling {
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+
+        .array-area {
+            margin-bottom: 30px;
+        }
+
+        .array-slots {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 15px;
+            row-gap: 50px;
+            padding: 20px;
+            background: #fff8e1;
+            border-radius: 10px;
+            min-height: 150px;
+        }
+
+        .array-slot {
+            width: 100px;
+            height: 140px;
+            border: 3px dashed #ff9800;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            background: white;
+            transition: all 0.3s;
+            padding-top: 25px;
+        }
+
+        .array-slot .card {
+            position: absolute;
+            top: 20px;
+            left: 0;
+        }
+
+        .array-slot.drag-over {
+            background: #ffe0b2;
+            border-color: #f57c00;
+            transform: scale(1.05);
+        }
+
+        .slot-index {
+            position: absolute;
+            top: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ff9800;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .card {
+            width: 100px;
+            height: 140px;
+            position: relative;
+            cursor: grab;
+            transition: transform 0.3s;
+        }
+
+        .card:active {
+            cursor: grabbing;
+        }
+
+        .card:hover {
+            transform: scale(1.05);
+        }
+
+        .card.dragging {
+            opacity: 0.5;
+        }
+
+        .card.dragging .card-back {
+            display: none;
+        }
+
+        .card.dragging .card-inner {
+            transform: rotateY(0deg) !important;
+        }
+
+        .card.shuffling {
+            animation: cardShuffle 0.6s ease-in-out;
+        }
+
+        @keyframes cardShuffle {
+            0% { transform: scale(1) rotate(0deg); }
+            25% { transform: scale(0.9) rotate(-5deg) translateY(-10px); }
+            50% { transform: scale(1.1) rotate(5deg) translateY(-15px); }
+            75% { transform: scale(0.95) rotate(-3deg) translateY(-5px); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        .card-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+        }
+
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            backface-visibility: hidden;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .card-front {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .card-back {
+            background: white;
+            color: #667eea;
+            border: 3px solid #667eea;
+            transform: rotateY(180deg);
+        }
+
+        .card-pattern {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0.2;
+            background-image: repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(255,255,255,.1) 10px, rgba(255,255,255,.1) 20px);
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border-left: 5px solid #2196f3;
+        }
+
+        .info-box h3 {
+            color: #1976d2;
+            margin-bottom: 10px;
+        }
+
+        .info-box ul {
+            margin-left: 20px;
+            color: #333;
+        }
+
+        .info-box li {
+            margin: 5px 0;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            .card, .array-slot {
+                width: 80px;
+                height: 112px;
+            }
+        }
+
+        /* Modal Dialog */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.3s;
+        }
+
+        .modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            max-width: 400px;
+            text-align: center;
+            animation: slideDown 0.3s;
+        }
+
+        .modal-content h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .modal-content p {
+            color: #666;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .modal-buttons button {
+            padding: 12px 30px;
+            font-size: 16px;
+        }
+
+        .btn-cancel {
+            background: #6c757d;
+        }
+
+        .btn-cancel:hover {
+            background: #5a6268;
+        }
+
+        .btn-confirm {
+            background: #dc3545;
+        }
+
+        .btn-confirm:hover {
+            background: #c82333;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideDown {
+            from { 
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to { 
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        /* Reset Animation */
+        .card.resetting {
+            animation: cardReset 0.8s ease-out;
+        }
+
+        @keyframes cardReset {
+            0% { 
+                transform: scale(1) rotate(0deg);
+                opacity: 1;
+            }
+            50% { 
+                transform: scale(0.3) rotate(180deg);
+                opacity: 0.5;
+            }
+            100% { 
+                transform: scale(1) rotate(360deg);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎴 Simulasi Algoritma Sorting & Searching</h1>
+        
+        <div class="controls">
+            <div class="input-group">
+                <label for="cardCount">Jumlah Kartu:</label>
+                <input type="number" id="cardCount" min="1" max="20" value="10">
+            </div>
+            <div class="input-group">
+                <label for="arraySize">Ukuran Array:</label>
+                <input type="number" id="arraySize" min="0" max="20" value="10">
+            </div>
+            <button onclick="generateAll()">🎯 Generate Kartu & Array</button>
+            <button onclick="confirmReset()">🧹 Reset Semua</button>
+            <button onclick="shuffleCards()">🔀 Kocok Kartu</button>
+            <button onclick="toggleAllCards()" id="toggleBtn">🎴 Buka/Tutup Semua</button>
+        </div>
+
+        <div class="deck-area">
+            <h2 class="section-title">🃏 Tumpukan Kartu</h2>
+            <div class="card-deck" id="cardDeck"></div>
+        </div>
+
+        <div class="array-area">
+            <h2 class="section-title">📋 Area Array</h2>
+            <div class="array-slots" id="arraySlots"></div>
+        </div>
+
+        <div class="info-box">
+            <h3>📖 Cara Penggunaan:</h3>
+            <ul>
+                <li><strong>Generate Kartu & Array:</strong> Buat kartu dan slot array sekaligus</li>
+                <li><strong>Klik Kartu:</strong> Membuka/menutup kartu individual</li>
+                <li><strong>Drag & Drop:</strong> Seret kartu ke slot array (angka tersembunyi saat drag)</li>
+                <li><strong>Swap Kartu:</strong> Drag kartu dari slot ke slot lain untuk menukar posisi</li>
+                <li><strong>Kocok Kartu:</strong> Acak posisi kartu dengan animasi shuffle</li>
+                <li><strong>Buka/Tutup Semua:</strong> Toggle semua kartu sekaligus</li>
+                <li><strong>Reset Semua:</strong> Kembalikan semua kartu ke tumpukan (dengan konfirmasi)</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="modal">
+        <div class="modal-content">
+            <h3>⚠️ Konfirmasi Reset</h3>
+            <p>Apakah Anda yakin ingin mereset semua kartu ke posisi awal? Semua kartu akan kembali ke tumpukan.</p>
+            <div class="modal-buttons">
+                <button class="btn-cancel" onclick="closeModal()">❌ Batal</button>
+                <button class="btn-confirm" onclick="resetAll()">✅ Ya, Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let cards = [];
+        let cardIdCounter = 0;
+
+        function generateCards() {
+            const count = parseInt(document.getElementById('cardCount').value);
+            const deck = document.getElementById('cardDeck');
+            
+            // Clear existing cards
+            deck.innerHTML = '';
+            cards = [];
+            cardIdCounter = 0;
+
+            // Create cards
+            for (let i = 1; i <= count; i++) {
+                createCard(i, deck);
+            }
+        }
+
+        function createCard(value, container) {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.draggable = true;
+            card.dataset.value = value;
+            card.dataset.id = cardIdCounter++;
+            
+            card.innerHTML = `
+                <div class="card-inner">
+                    <div class="card-face card-front">
+                        <div class="card-pattern"></div>
+                        <span>?</span>
+                    </div>
+                    <div class="card-face card-back">
+                        <span>${value}</span>
+                    </div>
+                </div>
+            `;
+
+            // Click to flip
+            card.addEventListener('click', function(e) {
+                if (!e.target.closest('.card').classList.contains('dragging')) {
+                    this.classList.toggle('flipped');
+                }
+            });
+
+            // Drag events
+            card.addEventListener('dragstart', handleDragStart);
+            card.addEventListener('dragend', handleDragEnd);
+
+            container.appendChild(card);
+            cards.push(card);
+        }
+
+        function generateArray() {
+            const size = parseInt(document.getElementById('arraySize').value);
+            const arraySlots = document.getElementById('arraySlots');
+            
+            arraySlots.innerHTML = '';
+
+            for (let i = 0; i < size; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'array-slot';
+                slot.dataset.index = i;
+                slot.innerHTML = `<span class="slot-index">[${i}]</span>`;
+
+                // Drop events
+                slot.addEventListener('dragover', handleDragOver);
+                slot.addEventListener('drop', handleDrop);
+                slot.addEventListener('dragleave', handleDragLeave);
+
+                arraySlots.appendChild(slot);
+            }
+        }
+
+        let draggedCard = null;
+
+        function handleDragStart(e) {
+            draggedCard = this;
+            this.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragEnd(e) {
+            this.classList.remove('dragging');
+        }
+
+        function handleDragOver(e) {
+            if (e.preventDefault) {
+                e.preventDefault();
+            }
+            e.dataTransfer.dropEffect = 'move';
+            this.classList.add('drag-over');
+            return false;
+        }
+
+        function handleDragLeave(e) {
+            this.classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            if (e.stopPropagation) {
+                e.stopPropagation();
+            }
+            
+            this.classList.remove('drag-over');
+
+            if (draggedCard) {
+                const existingCard = this.querySelector('.card');
+                const sourceParent = draggedCard.parentElement;
+                
+                if (existingCard && sourceParent.classList.contains('array-slot')) {
+                    // Swap cards between array slots
+                    sourceParent.appendChild(existingCard);
+                    this.appendChild(draggedCard);
+                } else if (existingCard) {
+                    // Move existing card back to deck if dragging from deck to filled slot
+                    document.getElementById('cardDeck').appendChild(existingCard);
+                    this.appendChild(draggedCard);
+                } else {
+                    // Empty slot - just add the card
+                    this.appendChild(draggedCard);
+                }
+            }
+
+            return false;
+        }
+
+        function shuffleCards() {
+            const deck = document.getElementById('cardDeck');
+            const deckCards = Array.from(deck.querySelectorAll('.card'));
+            
+            // Add shuffle animation to deck
+            deck.classList.add('shuffling');
+            
+            // Add animation to each card with staggered delay
+            deckCards.forEach((card, index) => {
+                setTimeout(() => {
+                    card.classList.add('shuffling');
+                }, index * 50);
+            });
+            
+            // Fisher-Yates shuffle
+            for (let i = deckCards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deckCards[i], deckCards[j]] = [deckCards[j], deckCards[i]];
+            }
+
+            // Re-append in shuffled order after animation
+            setTimeout(() => {
+                deck.innerHTML = '';
+                deckCards.forEach(card => {
+                    card.classList.remove('shuffling');
+                    deck.appendChild(card);
+                });
+                deck.classList.remove('shuffling');
+            }, 600);
+        }
+
+        function toggleAllCards() {
+            const allCards = document.querySelectorAll('.card');
+            const allFlipped = Array.from(allCards).every(card => card.classList.contains('flipped'));
+            
+            allCards.forEach(card => {
+                if (allFlipped) {
+                    card.classList.remove('flipped');
+                } else {
+                    card.classList.add('flipped');
+                }
+            });
+        }
+
+        function generateAll() {
+            generateCards();
+            generateArray();
+        }
+
+        function confirmReset() {
+            document.getElementById('confirmModal').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('confirmModal').classList.remove('show');
+        }
+
+        function resetAll() {
+            closeModal();
+            
+            // Move all cards back to deck with animation
+            const allCards = document.querySelectorAll('.card');
+            const deck = document.getElementById('cardDeck');
+            
+            allCards.forEach((card, index) => {
+                setTimeout(() => {
+                    card.classList.add('resetting');
+                    card.classList.remove('flipped');
+                    
+                    setTimeout(() => {
+                        deck.appendChild(card);
+                        card.classList.remove('resetting');
+                    }, 800);
+                }, index * 100);
+            });
+        }
+
+        // Initialize on load
+        window.addEventListener('load', function() {
+            generateAll();
+        });
+
+        // Close modal when clicking outside
+        window.addEventListener('click', function(e) {
+            const modal = document.getElementById('confirmModal');
+            if (e.target === modal) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
